@@ -1,48 +1,67 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { ref, onMounted } from 'vue';
+import { collection, query, orderBy, getDocs, limit } from 'firebase/firestore';
+import { db } from '../plugins/firebase';
 
-const sampleCards = ref([
-  {
-    id: 1,
-    name: 'Charizard (Holo)',
-    set: 'Base Set',
-    condition: 'Near Mint',
-    intent: 'Vender',
-    price: '$150.00',
-    image: 'https://images.pokemontcg.io/base1/4_hires.png',
-    owner: 'AshKetchum99'
-  },
-  {
-    id: 2,
-    name: 'Pikachu',
-    set: 'Jungle',
-    condition: 'Lightly Played',
-    intent: 'Cambiar',
-    price: 'Busco Gengar',
-    image: 'https://images.pokemontcg.io/base1/58_hires.png',
-    owner: 'MistyWater'
-  },
-  {
-    id: 3,
-    name: 'Mewtwo',
-    set: 'Base Set',
-    condition: 'Mint',
-    intent: 'Vender',
-    price: '$85.00',
-    image: 'https://images.pokemontcg.io/base1/10_hires.png',
-    owner: 'GaryOak'
-  },
-  {
-    id: 4,
-    name: 'Blastoise',
-    set: 'Base Set',
-    condition: 'Moderately Played',
-    intent: 'Vender',
-    price: '$60.00',
-    image: 'https://images.pokemontcg.io/base1/2_hires.png',
-    owner: 'BrockRock'
+const cards = ref<any[]>([]);
+const loadingCards = ref(true);
+
+const fetchCards = async () => {
+  try {
+    const q = query(collection(db, 'cards'), orderBy('createdAt', 'desc'), limit(12));
+    const querySnapshot = await getDocs(q);
+    const fetchedCards = querySnapshot.docs.map(doc => ({
+      id: doc.id,
+      ...doc.data()
+    }));
+    
+    // Si no hay cartas, mostramos las de muestra
+    if (fetchedCards.length === 0) {
+      cards.value = [
+        {
+          id: 1,
+          name: 'Charizard (Holo)',
+          set: 'Base Set',
+          condition: 'Near Mint',
+          intent: 'Vender',
+          price: '$150.00',
+          image: 'https://images.pokemontcg.io/base1/4_hires.png',
+          owner: 'AshKetchum99'
+        },
+        {
+          id: 2,
+          name: 'Pikachu',
+          set: 'Jungle',
+          condition: 'Lightly Played',
+          intent: 'Cambiar',
+          price: 'Busco Gengar',
+          image: 'https://images.pokemontcg.io/base1/58_hires.png',
+          owner: 'MistyWater'
+        },
+        {
+          id: 3,
+          name: 'Mewtwo',
+          set: 'Base Set',
+          condition: 'Mint',
+          intent: 'Vender',
+          price: '$85.00',
+          image: 'https://images.pokemontcg.io/base1/10_hires.png',
+          owner: 'GaryOak'
+        }
+      ];
+    } else {
+      cards.value = fetchedCards;
+    }
+  } catch (error) {
+    console.error("Error cargando cartas:", error);
+  } finally {
+    loadingCards.value = false;
   }
-]);
+};
+
+onMounted(() => {
+  fetchCards();
+});
 </script>
 
 <template>
@@ -55,11 +74,11 @@ const sampleCards = ref([
       </div>
       
       <div class="relative z-10 max-w-4xl mx-auto">
-        <h1 class="text-5xl md:text-7xl font-extrabold mb-6 tracking-tight">
-          La Vitrina Definitiva para <span class="text-transparent bg-clip-text bg-gradient-to-r from-premium-500 to-yellow-400">Coleccionistas</span>
+        <h1 class="text-5xl md:text-7xl font-extrabold mb-6 tracking-tight leading-tight">
+          Eleva tu Colección al <span class="text-transparent bg-clip-text bg-gradient-to-r from-premium-500 via-purple-400 to-pink-500 drop-shadow-lg">Siguiente Nivel</span>
         </h1>
-        <p class="text-xl text-gray-300 mb-10 max-w-2xl mx-auto">
-          Compra, vende e intercambia tus cartas repetidas con otros jugadores de forma segura y directa por WhatsApp.
+        <p class="text-xl md:text-2xl text-gray-300 mb-10 max-w-3xl mx-auto font-light leading-relaxed">
+          Descubre el marketplace más exclusivo. Compra, vende e intercambia auténticas joyas TCG con coleccionistas apasionados. Conecta directamente y asegura la carta de tus sueños hoy mismo.
         </p>
         <div class="flex justify-center space-x-4">
           <v-btn color="premium" size="x-large" class="text-none" elevation="8" to="/registro">
@@ -85,9 +104,12 @@ const sampleCards = ref([
         <v-btn variant="text" color="premium" append-icon="mdi-arrow-right">Ver todas</v-btn>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
+      <div v-if="loadingCards" class="flex justify-center py-10">
+        <v-progress-circular indeterminate color="premium"></v-progress-circular>
+      </div>
+      <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
         <v-card
-          v-for="card in sampleCards"
+          v-for="card in cards"
           :key="card.id"
           class="bg-gray-800 border border-gray-700 hover:border-premium-500 transition-all duration-300 transform hover:-translate-y-2 group rounded-xl overflow-hidden shadow-xl"
           elevation="0"
@@ -137,7 +159,7 @@ const sampleCards = ref([
           <v-divider class="border-gray-700"></v-divider>
 
           <v-card-actions class="pa-4">
-            <v-btn block color="premium" variant="flat" class="text-none font-bold">
+            <v-btn block color="premium" variant="flat" class="text-none font-bold" :href="card.ownerPhone ? `https://wa.me/${card.ownerPhone.replace(/\D/g, '')}?text=Hola,%20me%20interesa%20la%20carta%20${encodeURIComponent(card.name)}` : '#'" target="_blank">
               <v-icon start icon="mdi-whatsapp"></v-icon> Contactar
             </v-btn>
           </v-card-actions>

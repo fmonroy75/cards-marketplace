@@ -1,5 +1,20 @@
 <script setup lang="ts">
-import { RouterView, RouterLink } from 'vue-router'
+import { onMounted } from 'vue';
+import { RouterView, RouterLink, useRouter } from 'vue-router';
+import { useAuthStore } from './stores/auth';
+import AppFooter from './components/AppFooter.vue';
+
+const authStore = useAuthStore();
+const router = useRouter();
+
+onMounted(() => {
+  authStore.initAuth();
+});
+
+const handleLogout = async () => {
+  await authStore.logoutUser();
+  router.push('/');
+};
 </script>
 
 <template>
@@ -26,12 +41,40 @@ import { RouterView, RouterLink } from 'vue-router'
         </RouterLink>
       </div>
 
-      <v-btn variant="outlined" color="primary" class="mr-2" to="/login">
-        Ingresar
-      </v-btn>
-      <v-btn color="premium" variant="elevated" to="/registro">
-        Registrarse
-      </v-btn>
+      <div v-if="!authStore.loading" class="flex items-center">
+        <template v-if="authStore.userProfile">
+          <v-btn variant="text" class="mr-2 text-none" to="/publicar-carta">
+            <v-icon start icon="mdi-plus-circle-outline"></v-icon> Publicar
+          </v-btn>
+          <v-btn v-if="authStore.userProfile.tipo_usuario === 'superuser'" variant="text" class="mr-2 text-none" to="/crear-noticia">
+            <v-icon start icon="mdi-newspaper-plus"></v-icon> Escribir Blog
+          </v-btn>
+          <v-menu>
+            <template v-slot:activator="{ props }">
+              <v-btn color="premium" variant="outlined" v-bind="props" class="text-none">
+                <v-icon start icon="mdi-account-circle"></v-icon>
+                {{ authStore.userProfile.nickname }}
+              </v-btn>
+            </template>
+            <v-list class="bg-gray-800 text-white border border-gray-700">
+              <v-list-item @click="handleLogout">
+                <template v-slot:prepend>
+                  <v-icon icon="mdi-logout" color="error"></v-icon>
+                </template>
+                <v-list-item-title class="text-error">Cerrar Sesión</v-list-item-title>
+              </v-list-item>
+            </v-list>
+          </v-menu>
+        </template>
+        <template v-else>
+          <v-btn variant="outlined" color="primary" class="mr-2" to="/login">
+            Ingresar
+          </v-btn>
+          <v-btn color="premium" variant="elevated" to="/registro">
+            Registrarse
+          </v-btn>
+        </template>
+      </div>
     </v-app-bar>
 
     <!-- Main Content -->
@@ -40,15 +83,7 @@ import { RouterView, RouterLink } from 'vue-router'
     </v-main>
 
     <!-- Footer -->
-    <v-footer color="rgba(15, 23, 42, 0.9)" class="text-center flex flex-col py-6 border-t border-gray-800 mt-12">
-      <div class="text-gray-400 mb-2">
-        <v-icon icon="mdi-cards-playing-outline" class="mr-2"></v-icon>
-        PokeMarket TCG &copy; {{ new Date().getFullYear() }}
-      </div>
-      <div class="text-xs text-gray-600">
-        Plataforma para coleccionistas. Las imágenes de cartas son propiedad de sus respectivos dueños.
-      </div>
-    </v-footer>
+    <AppFooter />
   </v-app>
 </template>
 
@@ -61,5 +96,11 @@ html, body {
 .backdrop-blur-md {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
+}
+.glow-text {
+  text-shadow: 0 0 8px rgba(14, 165, 233, 0.8), 0 0 16px rgba(14, 165, 233, 0.4);
+}
+.glow-text:hover {
+  text-shadow: 0 0 12px rgba(255, 255, 255, 0.9), 0 0 24px rgba(255, 255, 255, 0.5);
 }
 </style>
