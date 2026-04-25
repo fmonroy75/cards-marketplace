@@ -1,0 +1,24 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+// Personalizaciones premium
+@layer components {
+  .btn-premium {
+    @apply px-6 py-3 rounded-lg font-semibold transition-all duration-300;
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+
+    &:hover {
+      @apply transform -translate-y-0.5 shadow-lg;
+    }
+  }
+
+  .card-premium {
+    @apply bg-white rounded-xl shadow-lg overflow-hidden transition-all duration-300;
+
+    &:hover {
+      @apply shadow-xl transform -translate-y-1;
+    }
+  }
+}
